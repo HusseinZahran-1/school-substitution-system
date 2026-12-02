@@ -1,0 +1,4 @@
+project_id = "badil"
+
+[functions.badil-compute]
+verify_jwt = false

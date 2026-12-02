@@ -1,0 +1,44 @@
+{
+  "name": "school_substitution_system",
+  "version": "1.0.0",
+  "description": "Badil school substitution system for Cloudflare Pages",
+  "scripts": {
+    "dev": "wrangler pages dev frontend --compatibility-date 2026-12-02 --compatibility-flag nodejs_compat",
+    "typecheck": "tsc --noEmit",
+    "build": "wrangler pages functions build --outdir .wrangler/pages-build --compatibility-date 2026-12-02 --compatibility-flag nodejs_compat",
+    "prepare-pages": "node scripts/prepare-pages-wasm.mjs",
+    "predev": "npm run prepare-pages",
+    "pretypecheck": "npm run prepare-pages",
+    "prebuild": "npm run prepare-pages",
+    "setup:local": "node scripts/setup-local.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HusseinZahran-1/school-substitution-system.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/HusseinZahran-1/school-substitution-system/issues"
+  },
+  "homepage": "https://github.com/HusseinZahran-1/school-substitution-system#readme",
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.3",
+    "hash-wasm": "4.13.0",
+    "hono": "^4.13.23",
+    "postgres": "^4.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.170.0"
+  },
+  "private": true,
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.0"
+    }
+  }
+}

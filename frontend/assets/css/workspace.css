@@ -1,0 +1,153 @@
+/* Shared layout refinements for the Arabic school workspace. */
+@media screen {
+  :root {
+    --bg: #eff4f0;
+    --ink: #1b352f;
+    --muted: #536e64;
+    --line: #dce8df;
+    --navy: #153f36;
+    --green: #216b54;
+    --mint: #e8f4ec;
+    --shadow: 0 4px 16px #173d3a08;
+  }
+
+  .topbar {
+    background: #f8fbf9;
+    border-color: var(--line);
+  }
+
+  .workspace-heading strong { color: var(--navy); }
+  .today {
+    border: 1px solid #dde9e1;
+    border-radius: 999px;
+    background: #ebf4ee;
+    padding: 6px 12px;
+  }
+
+  .sidebar {
+    background: linear-gradient(170deg, #123d34, #102c28 75%);
+    border-color: #41675d;
+  }
+
+  .sidebar-brand strong { color: #fff; }
+  .sidebar-brand small, .sidebar .nav-label, .sidebar-footer span { color: #c1d8cc; }
+  .sidebar-footer { color: #f0faf3; }
+  .sidebar-brand, .sidebar-footer { border-color: #41675d; }
+
+  .sidebar .nav {
+    border: 1px solid transparent;
+    border-radius: 10px;
+    min-height: 46px;
+    color: #dfefe5;
+  }
+
+  .sidebar .nav:hover {
+    background: #285449;
+    color: #fff;
+  }
+
+  .sidebar .nav.active {
+    background: #e3f1e8;
+    color: #153f36;
+    border-color: #f3fff7;
+    font-weight: 700;
+  }
+
+  .sidebar .nav.active .nav-icon { color: #226950; }
+  .sidebar .nav:focus-visible { outline-color: #f2c778; }
+  .sidebar .side-note { display: none; }
+
+  .page-heading {
+    border-bottom: 1px solid #dce8df;
+    padding-bottom: 16px;
+  }
+
+  .page-heading h1 { color: var(--navy); }
+  .page-heading .muted { max-width: 65ch; }
+  .dashboard-banner {
+    background: radial-gradient(ellipse at 15% 90%, #2b6858, transparent 68%), #163f35;
+    border-radius: 18px;
+    box-shadow: 0 10px 27px #133d3520;
+  }
+
+  .panel,
+  .stat,
+  .role-card,
+  .personal-day,
+  .personal-assignment,
+  .invite-panel {
+    background: #fcfefd;
+    border-color: var(--line);
+    box-shadow: var(--shadow);
+  }
+
+  .panel, .stat, .role-card { border-radius: 15px; }
+  .panel-heading h2 { color: var(--navy); }
+  .panel-icon, .stat-icon {
+    background: #edf5ed;
+    color: var(--green);
+  }
+
+  .button { border-radius: 9px; }
+  .button.secondary { border-color: #cdded3; }
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    border-color: #d2e1d7;
+  }
+
+  .table-wrap {
+    border-color: #dbe8df;
+    background: #fff;
+  }
+
+  .table-wrap thead th {
+    background: #ecf4ee;
+    color: #21473b;
+  }
+
+  .table-wrap tbody tr:nth-child(even) { background: #f9fcfa; }
+  .table-wrap tbody tr:hover { background: #f0f7f2; }
+  .schedule-days button.active,
+  .schedule-days button[aria-pressed="true"] {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  .auth-screen { background: #eaf1ec; }
+  .auth-story {
+    background: radial-gradient(ellipse at 25% 85%, #275f4f, transparent 68%), #133c34;
+  }
+
+  .auth-card {
+    border-color: #d6e4db;
+    border-radius: 18px;
+  }
+
+  .auth-card h1 { color: var(--navy); }
+  .assistant-panel:has(.assistant-status-development) {
+    height: auto;
+  }
+
+  .assistant-panel:has(.assistant-status-development) .assistant-messages { min-height: 0; }
+  .assistant-panel .assistant-status-development {
+    background: #e6b35f;
+    box-shadow: 0 0 0 3px #e6b35f40;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .page-heading {
+    align-items: start;
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+
+  .page-heading .button { min-height: 44px; }
+  .content .panel { border-radius: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .assistant-panel { animation: none; }
+}

@@ -1,1 +1,0 @@
-"""School substitution application."""

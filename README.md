@@ -1,6 +1,8 @@
 # نظام إدارة جدول الاحتياط المدرسي الآلي
 
-للنشر على VPS مع Docker وPostgreSQL وHTTPS تلقائي عبر Caddy، راجع [دليل النشر](DEPLOYMENT.md).
+نسخة Cloudflare Pages تستخدم TypeScript وPostgreSQL على Supabase. راجع [إعداد Cloudflare Pages](DEPLOYMENT.md#cloudflare-pages--supabase) للتشغيل والنشر.
+
+للتشغيل على جهازك، راجع [التشغيل المحلي](#التشغيل-المحلي).
 
 تطبيق عربي لإدارة جدول المعلمين الأسبوعي، تسجيل الغياب، اقتراح بديل متاح بناءً على الجدول الفعلي، وتوثيق التقارير الإلكترونية اليومية.
 
@@ -17,7 +19,7 @@
 - دعوات الموظفين ترسل رابط تفعيل أحادي الاستخدام صالحًا 24 ساعة؛ المدير يستطيع إعادة إرسال الدعوة أو تغيير الدور أو إيقاف الحساب.
 - كل حساب تسجيل جديد ينشئ مدرسة مستقلة؛ بيانات المعلمين والجداول والغياب والتقارير والشعار لا تظهر لحساب مدرسة أخرى.
 - تفعيل الحساب بمفتاح ترخيص عشوائي يُخزن HMAC hash فقط، ويرتبط بحساب واحد بعد التفعيل.
-- إرسال مفتاح التفعيل عبر SMTP وإشعارات Discord اختيارية؛ لا يعود المفتاح الخام من واجهات API.
+- إرسال مفتاح التفعيل عبر Gmail API وإشعارات Discord اختيارية؛ لا يعود المفتاح الخام من واجهات API.
 - عرض خلايا المعلمين لكل يوم، تعديل الخلايا، واستيراد جدول Word الأسبوعي DOCX أو Excel XLSX أو CSV بالعناوين العربية والإنجليزية.
 - لوحة جاهزية للجدول تعرض اكتمال الحصص، وعدد المعلمين والمواد والشعب والفترات الحرة، مع بحث وتصفية حسب حالة الجدول.
 - إنشاء المعلمين والتخصصات والشُعب تلقائيًا من الملف، مع استبدال اختياري للبيانات الحالية وحفظ ذري عند نجاح التحقق.
@@ -26,7 +28,7 @@
 - شرح أهلية المرشح وسبب ترتيبه، مع خطوة منفصلة لتأكيد الاختيار أو اختيار بديل يدويًا.
 - حالة التكليف وسجل تدقيق وحمولة يومية وتقارير إلكترونية حسب التاريخ.
 - طباعة ورقية للجدول الأسبوعي والتقرير اليومي بتنسيق A4 أفقي.
-- PostgreSQL للتشغيل المحلي والإنتاج؛ SQLite مستخدم فقط داخل اختبارات الوحدة المعزولة.
+- PostgreSQL للتشغيل المحلي والإنتاج.
 
 ## تحليل الجدول وتصميم البيانات
 
@@ -41,7 +43,7 @@
 1. التحقق من المعلم الغائب النشط واليوم والحصة والحصة التدريسية في الجدول (أو تحديد شعبة يدويًا إذا كان الجدول ناقصًا).
 2. تحديد المرشحين داخل SQL من المعلمين النشطين الذين لديهم خانة `FREE` صريحة في اليوم والحصة نفسها.
 3. استبعاد المعلم الغائب، كل معلم لديه خانة غير `FREE` في الوقت نفسه، وكل معلم له إسناد فعلي في اليوم والحصة.
-4. ترتيب المرشحين حتميًا حسب: مطابقة التخصص، قلة تكليفات اليوم، قلة التكليفات التاريخية، ثم رقم المعلم. لا تدخل الاقتراحات غير المؤكدة في عداد الحمل.
+4. ترتيب المرشحين حتميًا حسب: أولوية ح1 إلى ح5، ثم مطابقة التخصص، وقلة تكليفات اليوم، وقلة التكليفات التاريخية، ثم رقم المعلم. لا تدخل الاقتراحات غير المؤكدة في عداد الحمل.
 5. عرض القائمة والأسباب قبل الإسناد. يعيد النظام نتيجة صريحة بلا مرشحين بدل اختيار غير متاح.
 6. عند الإسناد يعاد التحقق من التوفر ويطبق قيد uniqueness داخل المعاملة. ينتج عن سباق الإسناد تعارض `409` بدل تكليف مزدوج.
 
@@ -49,146 +51,27 @@
 
 ## التقنيات والبنية
 
-- Backend: Python 3.12+, FastAPI, SQLAlchemy 2, Pydantic 2, Alembic.
-- Database: PostgreSQL 16 عبر `psycopg`; SQLite للاستخدام المحلي والاختبارات.
-- Frontend: HTML/CSS/JavaScript دون إطار عمل، عربية RTL.
-- تسجيل الدخول يتطلب كلمة المرور وترخيصًا مفعّلًا لمدير المدرسة؛ حسابات الموظفين تنشط بعد دعوة البريد. تستخدم الجلسات Cookies من نوع `HttpOnly` و`SameSite=Lax`، ويُفعّل `Secure` عند HTTPS، مع منع CSRF ورؤوس حماية المتصفح ومنع تخزين استجابات API.
+- TypeScript وHono في Cloudflare Pages Functions.
+- PostgreSQL محليًا عبر Docker أو على Supabase عبر Hyperdrive.
+- خدمة معالجة خاصة في Supabase لقراءة الملفات وتجزئة كلمات المرور في النسخة المنشورة.
+- واجهة عربية مبنية بـ HTML وCSS وJavaScript.
 
-```text
-backend/app/{api.py,engine.py,models.py,schemas.py,core.py,database.py,security.py,schedule_import.py,main.py}
-backend/alembic/                 migrations
-frontend/index.html              واجهة الإدارة
-frontend/assets/{css,js}/        التنسيق والتفاعل
-tests/                           اختبارات قواعد العمل
-docker-compose.yml               PostgreSQL + API
-```
+## التشغيل المحلي
 
-## تشغيل Windows محليًا
-
-التشغيل العادي يتطلب PostgreSQL. أنشئ `.env` في جذر المشروع من `.env.example`، وغيّر `POSTGRES_PASSWORD` و`SESSION_SECRET` إلى قيم خاصة بك. بعد تثبيت Docker Desktop وتشغيله، افتح PowerShell من جذر المشروع وابدأ قاعدة البيانات:
+يتطلب Node.js ‏22.12 أو أحدث وDocker Desktop. افتح Docker Desktop ثم نفّذ من جذر المشروع:
 
 ```powershell
-docker volume create school_substitution_system_postgres_data
-docker compose up -d db
+npm ci
+npm run setup:local
+npm run dev
 ```
 
-ثم ثبّت متطلبات Python وشغّل الخادم محليًا:
+أول تشغيل ينشئ قاعدة محلية مستقلة، ويطبع اسم المدير وكلمة مرور عشوائية مرة واحدة. افتح [الواجهة المحلية](http://localhost:8788/) وسجّل الدخول بهما. التشغيل المحلي يستخدم PostgreSQL على المنفذ `55432`.
+
+أوقف الواجهة بـ `Ctrl+C`، وأوقف قاعدة البيانات باستخدام:
 
 ```powershell
-cd backend
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8001
+docker compose --env-file .dev.vars -f compose.local.yml stop db
 ```
 
-يقرأ التطبيق `.env` من جذر المشروع تلقائيًا ويستخدم PostgreSQL على المنفذ المحدد في `POSTGRES_PORT` (افتراضيًا `5432`). إذا كان PostgreSQL آخر يستخدم هذا المنفذ، اختر منفذًا آخر مثل `5433` في `.env`. يطبق التطبيق ترحيلات قاعدة البيانات تلقائيًا عند بدء التشغيل. لتشغيل النظام كاملًا بالحاويات، استخدم قسم Docker Compose أدناه.
-
-افتح http://localhost:8001 للواجهة أو http://localhost:8001/docs لتوثيق OpenAPI.
-
-## Docker Compose
-
-أنشئ ملف `.env` في جذر المشروع من `.env.example`، ولا تضعه في Git. أضف إعدادات SMTP الحقيقية كي تصل مفاتيح التفعيل، وأضف رابط Discord Webhook اختياريًا للإشعارات. لا تضع هذه القيم في الواجهة الأمامية:
-
-```env
-POSTGRES_DB=school_substitution
-POSTGRES_USER=school_admin
-POSTGRES_PASSWORD=choose_a_long_random_password
-CORS_ORIGINS=http://localhost:8001
-APP_PORT=8001
-SCHOOL_TIMEZONE=Asia/Amman
-SESSION_SECRET=<random-long-secret>
-SESSION_COOKIE_SECURE=false
-LICENSE_HASH_SECRET=<another-random-long-secret>
-EMAIL_HOST=smtp.example.com
-EMAIL_PORT=587
-EMAIL_USERNAME=mailer@example.com
-EMAIL_PASSWORD=<smtp-password>
-EMAIL_FROM=mailer@example.com
-EMAIL_USE_SSL=false
-EMAIL_USE_STARTTLS=true
-DISCORD_WEBHOOK_URL=
-```
-
-في النشر خلف HTTPS، اضبط `SESSION_COOKIE_SECURE=true` وأنهِ TLS عبر وكيل موثوق.
-
-ثم:
-
-```powershell
-docker volume create school_substitution_system_postgres_data
-docker compose up --build
-```
-
-أمر إنشاء volume مطلوب عند أول تثبيت فقط؛ إذا كان موجودًا، يحتفظ ببياناته. الخادم يطبق ترحيلات Alembic عند البدء. الواجهة متاحة على `http://localhost:8001` افتراضيًا؛ غيّر `APP_PORT` إذا كان المنفذ مستخدمًا. حساب الإدارة والجدول محفوظان في volume PostgreSQL خارجي ثابت اسمه `school_substitution_system_postgres_data`، لذلك يبقيه Docker حتى عند حذف الحاويات. ومفتاح الجلسة محفوظ في `.env` حتى يبقى تسجيل الدخول صالحًا بعد إعادة تشغيل الحاوية.
-
-لإيقاف النظام وإعادة تشغيله استخدم `docker compose stop` ثم `docker compose start`، أو `docker compose down` ثم `docker compose up -d`. لأن قاعدة البيانات volume خارجي، لن يحذف `docker compose down -v` بيانات PostgreSQL؛ مع ذلك احتفظ بنسخة احتياطية من مجلد المشروع وملف `.env`.
-
-## تجهيز بيانات المدرسة
-
-1. أنشئ حسابًا من زر «إنشاء حساب جديد» باسم مستخدم بلا مسافات وبريد إلكتروني. سيُرسل مفتاح التفعيل عبر SMTP.
-2. سجّل الدخول باسم المستخدم وكلمة المرور، ثم أدخل مفتاح الترخيص في شاشة التفعيل. بعد ذلك يصبح الدخول طبيعيًا.
-3. افتح «الجدول الأسبوعي»، ارفع DOCX لجدول المعلمين الأسبوعي أو XLSX/CSV، ثم «قراءة واستيراد تلقائي». خانات ح1 ثم ح2 إلى ح5 تكون أولوية المرشحين، قبل أوقات الفراغ العادية.
-4. خيار استبدال البيانات مفعّل افتراضيًا؛ راجع اسم الملف والتأكيد قبل الاستيراد. يحتفظ النظام بسجلات الغياب والتكليف القديمة ويعطل المعلمين القدامى فقط إذا كانت لهم سجلات تاريخية.
-5. لا تبدأ تسجيل الغياب قبل التأكد من أن الملف يحتوي تدريسًا وفترات فراغ صحيحة؛ لا يعتبر غياب الخانة دليلًا على التوفر.
-6. من «إعدادات المدرسة» احفظ اسم المدرسة ورابط شعارها أو ارفع صورة PNG/JPG/WebP؛ يظهر شعار الوزارة على يسار رأس كل صفحة مطبوعة وشعار المدرسة على يمينه.
-
-CSV UTF-8 يقبل الأعمدة الإلزامية `teacher,day,period,status` والاختيارية `class,subject,notes`:
-
-```csv
-teacher,day,period,status,class,subject,notes
-محمد الشياب,THURSDAY,3,TEACHING,2/ب,اللغة العربية,
-خالد العتيبي,THURSDAY,3,FREE,,,
-```
-
-ينشئ المستورد المعلم والمادة والشعبة تلقائيًا. يتحقق من تكرار الخانات والتعارضات قبل الحفظ، وعند فشل التحقق لا يحفظ جزءًا من الملف. يقبل كذلك جدول CSV العريض مثل `التخصص,اسم المعلم,اليوم,الحصة_1,...,الحصة_7`.
-
-## API مختصر
-
-- `GET/POST /api/teachers`, `GET/PUT/DELETE /api/teachers/{id}`
-- `GET/POST /api/staff`, `PUT/DELETE /api/staff/{id}`, `POST /api/staff/{id}/resend-invite` (للمدير)
-- `GET /api/staff/me`, `/api/staff/me/schedule`, `/api/staff/me/assignments` (للموظف)
-- `GET/POST /api/subjects`, `GET/POST /api/classes`
-- `GET/POST /api/schedule`, `PUT/DELETE /api/schedule/{id}`, `POST /api/schedule/import-file` (DOCX/CSV/XLSX)
-- `POST /api/absences`, `GET /api/absences`
-- `POST /api/substitutions/suggest` returns ranked candidates without confirming an assignment
-- `GET /api/substitutions?on_date=YYYY-MM-DD`
-- `POST /api/substitutions/{id}/assign`, `/confirm`, `/complete`, `/cancel`
-- `GET /api/dashboard/today`, `GET /api/dashboard/overview`, `GET /api/reports/daily-substitutions?on_date=YYYY-MM-DD`
-- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/activate-license`, `POST /api/auth/logout`, `GET /api/auth/status`
-- `GET /api/audit`, `GET /api/health`
-
-مثال تسجيل غياب:
-
-```json
-{
-  "teacher_id": 12,
-  "date": "2026-09-24",
-  "reason": "إجازة",
-  "created_by": "مدير النظام",
-  "periods": [{"period_number": 3}]
-}
-```
-
-الاستجابة تتضمن `day`, الفصل والمادة المكتشفين، `recommended_substitute`, القائمة المرتبة وأسبابها. إذا تعذر الترشيح تكون `candidates: []` و`recommended_substitute: null`. بعد المراجعة:
-
-```json
-{"substitute_teacher_id": 18, "waiting_location": "المكتبة", "approved_by": "مدير النظام"}
-```
-
-## التقارير الإلكترونية
-
-افتح «التقارير الإلكترونية» وحدد التاريخ لعرض الحصص المتأثرة، الفصل، المعلم الغائب، البديل، الحالة، موقع الانتظار والملاحظات. استخدم «طباعة التقرير» أو «طباعة الجدول» لطباعة نسخة A4 أفقية. غيّر اسم المدرسة الافتراضي في `backend/app/api.py` إلى الاسم الفعلي.
-
-## الاختبارات
-
-من جذر المشروع بعد تثبيت `backend/requirements-dev.txt`:
-
-```powershell
-python -m pytest
-```
-
-تغطي الاختبارات تحويل اليوم، رفض عطلة نهاية الأسبوع، قيد الفراغ الصريح، استبعاد المشغول والغائب وغير النشط والمكلف، المطابقة والتوازن، عدم وجود مرشح، وقيدي تكرار الجدول والإسناد.
-
-## تحسينات مستقبلية
-
-إدارة عدة مديرين للمدرسة نفسها، عطلات وجداول استثنائية، إشعارات، تسجيل توقيع رقمي، إحصاءات، تصدير PDF، وتحسين متزامن لعدة حصص. قاعدة البيانات تفصل بيانات كل مدرسة عن الأخرى.
+للتشغيل بعد ذلك، استخدم `npm run setup:local` ثم `npm run dev`؛ تبقى الحسابات والجداول المحلية محفوظة. إذا كنت تريد استخدام قاعدة PostgreSQL مجهزة مسبقًا، راجع [إعداد اتصال محلي مخصص](DEPLOYMENT.md#التشغيل-المحلي).

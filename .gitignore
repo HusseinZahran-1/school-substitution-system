@@ -33,6 +33,11 @@ Thumbs.db
 *.sqlite
 *.sqlite3
 /backups/
+node_modules/
+.wrangler/
+/pages-api/generated/
+.dev.vars*
+!.dev.vars.example
 
 
 # Temporary/generated files

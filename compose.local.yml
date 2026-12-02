@@ -1,0 +1,22 @@
+name: badil-local
+services:
+  db:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_DB: badil_local
+      POSTGRES_USER: badil_local
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:?Run npm run setup:local first}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - badil_local_data:/var/lib/postgresql/data
+      - ./deploy/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./deploy/cloudflare-auth.sql:/docker-entrypoint-initdb.d/02-pages-auth.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "badil_local", "-d", "badil_local"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  badil_local_data:
