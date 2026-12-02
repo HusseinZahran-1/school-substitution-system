@@ -1,7 +1,10 @@
 DATABASE_URL=postgresql://school_admin:replace_password@127.0.0.1:5432/school_substitution
 SESSION_SECRET=replace_with_a_random_session_secret_at_least_32_characters
 LICENSE_HASH_SECRET=replace_with_a_random_license_secret_at_least_32_characters
-REGISTRATION_ENABLED=false
+REGISTRATION_ENABLED=true
+# EMAIL_PROVIDER=gmail_smtp
+# EMAIL_FROM=your-address@gmail.com
+# GMAIL_APP_PASSWORD=your-google-app-password
 SCHOOL_TIMEZONE=Asia/Amman
 # SUPABASE_PROJECT_URL=https://your-project-ref.supabase.co
 # BADIL_COMPUTE_SECRET=set_the_same_secret_as_the_supabase_edge_function

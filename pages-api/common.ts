@@ -11,6 +11,8 @@ export interface Env {
   SCHOOL_TIMEZONE?: string;
   PUBLIC_APP_URL?: string;
   EMAIL_FROM?: string;
+  EMAIL_PROVIDER?: string;
+  GMAIL_APP_PASSWORD?: string;
   GMAIL_CLIENT_ID?: string;
   GMAIL_CLIENT_SECRET?: string;
   GMAIL_REFRESH_TOKEN?: string;

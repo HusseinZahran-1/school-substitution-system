@@ -17,7 +17,7 @@ async function setup() {
       `LOCAL_POSTGRES_PASSWORD=${dbPassword}`,
       `SESSION_SECRET=${randomBytes(32).toString("hex")}`,
       `LICENSE_HASH_SECRET=${randomBytes(32).toString("hex")}`,
-      "REGISTRATION_ENABLED=false",
+      "REGISTRATION_ENABLED=true",
       "SCHOOL_TIMEZONE=Asia/Amman",
       "",
     ].join("\n"), { flag: "wx", mode: 0o600 });

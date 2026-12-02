@@ -32,8 +32,11 @@ npx supabase functions deploy badil-compute --project-ref YOUR_PROJECT_REF --use
 | `LICENSE_HASH_SECRET` | سر مفاتيح التفعيل الحالي للحفاظ على صلاحية المفاتيح المرسلة. إذا كانت النسخة القديمة تستخدم سر الجلسات عبر الإعداد الافتراضي، اترك هذه القيمة فارغة للحفاظ على التوافق. |
 | `SUPABASE_PROJECT_URL` | عنوان مشروع Supabase بصيغة `https://YOUR_PROJECT_REF.supabase.co`. |
 | `BADIL_COMPUTE_SECRET` | القيمة نفسها التي أضفتها إلى خدمة المعالجة في Supabase. |
-| `REGISTRATION_ENABLED` | `true` لفتح إنشاء الحساب بعد ضبط بريد التفعيل. الوضع الافتراضي `false`. |
-| `EMAIL_FROM`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | إعدادات Gmail API لإرسال مفاتيح التفعيل ودعوات الموظفين. |
+| `REGISTRATION_ENABLED` | `true` لعرض إنشاء حساب جديد. إذا كان مضبوطًا على `false` في Cloudflare من النسخة السابقة، غيّره إلى `true`. |
+| `EMAIL_PROVIDER` | `gmail_smtp` لاستخدام SMTP، أو `gmail_api` لاستخدام إعداد OAuth الحالي. |
+| `EMAIL_FROM` | عنوان Gmail الكامل للحساب المرسل. |
+| `GMAIL_APP_PASSWORD` | كلمة مرور تطبيق من Google. أضفها كـ **Secret** عند استخدام `gmail_smtp`. |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | إعدادات OAuth للخيار `gmail_api`. |
 | `PUBLIC_APP_URL` | عنوان HTTPS للواجهة عند استخدام دومين ثابت. بدونه تعتمد الدعوات على النطاق الذي فتحه المدير. |
 | `SCHOOL_TIMEZONE` | المنطقة الزمنية للمدرسة. القيمة الافتراضية `Asia/Amman`. |
 | `DISCORD_WEBHOOK_URL` | اختياري لإشعارات إنشاء حساب وتفعيله. |
@@ -52,3 +55,13 @@ npm run dev
 ```
 
 يعمل `npm run typecheck` لفحص TypeScript و`npm run build` لتجميع Pages Functions. يستخدم تشغيل localhost المعالجة المحلية إذا لم تضبط خدمة Supabase.
+
+### Gmail SMTP
+
+يتصل التطبيق بـ `smtp.gmail.com:465` باستخدام TLS. تحدد Cloudflare حظر SMTP الصادر على المنفذ `25` في [توثيق TCP](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/). المنفذ `465` موثق في [إعدادات Gmail](https://developers.google.com/workspace/gmail/imap/imap-smtp#server_addresses_and_ports).
+
+1. فعّل التحقق بخطوتين على حساب Google المرسل وأنشئ [كلمة مرور تطبيق](https://support.google.com/accounts/answer/185833).
+2. أضف `EMAIL_PROVIDER=gmail_smtp` و`EMAIL_FROM` و`GMAIL_APP_PASSWORD` و`REGISTRATION_ENABLED=true` في **Settings → Variables and Secrets** لمشروع Pages. أعد النشر لتطبيق الإعدادات.
+3. افتح **إنشاء حساب جديد** واختبر التسجيل بعنوان تستقبل عليه البريد. يصل مفتاح تفعيل الحساب بالبريد، ويمكن إدخاله بعد تسجيل الدخول.
+
+لتجربته محليًا استخدم نفس المتغيرات في `.dev.vars` وأعد تشغيل `npm run dev`. إذا كان Google لا يتيح كلمات مرور التطبيقات لحسابك، استخدم خيار Gmail API بإعدادات OAuth أعلاه.

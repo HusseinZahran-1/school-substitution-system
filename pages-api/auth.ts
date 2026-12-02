@@ -191,20 +191,22 @@ async function notifyDiscord(c: Ctx, message: string) {
     body: JSON.stringify({ content: message, allowed_mentions: { parse: [] } }),
   });
 }
-const registrationOpen = (c: Ctx) => c.env.REGISTRATION_ENABLED === "true" && emailReady(c.env);
+const registrationOpen = (c: Ctx) => c.env.REGISTRATION_ENABLED === undefined
+  || c.env.REGISTRATION_ENABLED.trim().toLowerCase() === "true";
 
 auth.get("/status", async c => {
   const account = await authenticated(c);
   const activation = account ? null : await pending(c);
   const [row] = await c.get("db")`select not exists(select 1 from admin_accounts) setup_required`;
   return c.json({ setup_required: row.setup_required, registration_available: registrationOpen(c),
+    registration_email_ready: emailReady(c.env),
     authenticated: Boolean(account), activation_required: Boolean(activation && !activation.active),
     username: account?.username ?? activation?.username ?? null, role: account?.role ?? null });
 });
 
 async function register(c: Ctx) {
-  if (c.env.REGISTRATION_ENABLED !== "true") throw new ApiError(403, "التسجيل مغلق حاليًا");
-  if (!emailReady(c.env)) throw new ApiError(503, "خدمة البريد غير مهيأة");
+  if (!registrationOpen(c)) throw new ApiError(403, "التسجيل مغلق حاليًا");
+  if (!emailReady(c.env)) throw new ApiError(503, "خدمة بريد التفعيل غير مهيأة؛ تواصل مع إدارة النظام");
   await rateLimit(c, "register", 5, 3600);
   const value = await body(c, registration);
   if (value.password !== value.confirm_password) throw new ApiError(400, "كلمتا المرور غير متطابقتين");

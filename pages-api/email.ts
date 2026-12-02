@@ -1,13 +1,9 @@
+import { connect } from "cloudflare:sockets";
 import { ApiError, type Env } from "./common";
+import { mailBase64, smtpMailbox, submitSmtp } from "./smtp";
 
-function base64(text: string) {
-  const bytes = new TextEncoder().encode(text);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
 function base64Url(text: string) {
-  return base64(text).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return mailBase64(text).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 function escape(text: string) {
   return text.replace(/[&<>"']/g, value => (
@@ -15,21 +11,46 @@ function escape(text: string) {
   ));
 }
 export function emailReady(env: Env) {
-  return Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN &&
-    env.EMAIL_FROM && /^[^\s<>@]+@[^\s<>@]+$/.test(env.EMAIL_FROM));
+  const sender = env.EMAIL_FROM?.trim();
+  if (!sender || !smtpMailbox(sender)) return false;
+  switch (provider(env)) {
+    case "gmail_smtp": return /^[a-z0-9]{16}$/i.test(appPassword(env));
+    case "gmail_api": return Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN);
+    default: return false;
+  }
+}
+function appPassword(env: Env) {
+  return (env.GMAIL_APP_PASSWORD ?? "").replace(/\s/g, "");
+}
+function provider(env: Env) {
+  return env.EMAIL_PROVIDER?.trim() || (appPassword(env) ? "gmail_smtp" : "gmail_api");
 }
 async function send(env: Env, to: string, subject: string, arabic: string, english: string, action: string) {
-  if (!emailReady(env) || /[\r\n]/.test(to)) throw new ApiError(503, "خدمة البريد غير مهيأة");
+  if (!smtpMailbox(to)) throw new ApiError(422, "عنوان البريد الإلكتروني غير صالح");
+  if (!emailReady(env)) throw new ApiError(503, "خدمة بريد التفعيل غير مهيأة");
+  const sender = env.EMAIL_FROM!.trim();
   const heading = `<h1 style="font-size:22px;color:#173d3a">${escape(subject)}</h1>`;
   const html = `<div style="max-width:580px;margin:auto;padding:24px;background:#f4faf7;font-family:Arial"><div dir="rtl">${heading}<p>${escape(arabic)}</p></div>${action}<p dir="ltr">${escape(english)}</p></div>`;
   const mime = [
-    `From: ${env.EMAIL_FROM}`, `To: ${to}`, `Subject: =?UTF-8?B?${base64(subject)}?=`,
+    `From: ${sender}`, `To: ${to}`, `Subject: =?UTF-8?B?${mailBase64(subject)}?=`,
+    `Date: ${new Date().toUTCString()}`, `Message-ID: <${crypto.randomUUID()}@${sender.split("@")[1]}>`,
     "MIME-Version: 1.0", "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "",
-    base64(html).match(/.{1,76}/g)?.join("\r\n"),
+    mailBase64(html).match(/.{1,76}/g)?.join("\r\n"),
   ].join("\r\n");
+  if (provider(env) === "gmail_smtp") {
+    try {
+      const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, {
+        secureTransport: "on", allowHalfOpen: false,
+      });
+      await submitSmtp(socket, sender, appPassword(env), to, mime);
+    } catch {
+      throw new ApiError(503, "تعذر إرسال البريد عبر Gmail SMTP؛ تحقق من بريد المرسل وكلمة مرور التطبيق");
+    }
+    return;
+  }
   try {
     const token = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST", signal: AbortSignal.timeout(12000),
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(12000),
       body: new URLSearchParams({
         client_id: env.GMAIL_CLIENT_ID!, client_secret: env.GMAIL_CLIENT_SECRET!,
         refresh_token: env.GMAIL_REFRESH_TOKEN!, grant_type: "refresh_token",
@@ -39,7 +60,7 @@ async function send(env: Env, to: string, subject: string, arabic: string, engli
     const { access_token } = await token.json<{ access_token?: string }>();
     if (!access_token) throw new Error("OAuth token missing");
     const result = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
-      method: "POST", signal: AbortSignal.timeout(15000),
+      method: "POST", redirect: "manual", signal: AbortSignal.timeout(15000),
       headers: { Authorization: `Bearer ${access_token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ raw: base64Url(mime) }),
     });
