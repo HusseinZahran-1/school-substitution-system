@@ -1,5 +1,7 @@
 // Shared presentation and navigation, kept separate from application workflows.
 const uiPaths = {
+ moon:'M20.8 15.1A9 9 0 0 1 8.9 3.2 9 9 0 1 0 20.8 15.1Z',
+ sun:'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  home:'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',
  calendar:'M5 5h14v16H5Z M8 3v4m8-4v4M5 10h14M8 14h2m4 0h2m-8 3h2',
  swap:'M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4',
@@ -13,6 +15,7 @@ const uiPaths = {
  chat:'M4 5h16v11H9l-5 4Zm4 4h8m-8 4h5',
  school:'M2 9 12 3l10 6M4 8v13h16V8M9 21v-7h6v7M10 9h4',
  menu:'M4 6h16M4 12h16M4 18h16',
+ close:'M6 6l12 12M18 6 6 18',
  user:'M20 21v-3a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v3M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  logout:'M10 3H4v18h6m-2-9h13m-4-4 4 4-4 4',
  plus:'M12 5v14M5 12h14',arrow:'M20 12H4m5-5-5 5 5 5',
@@ -32,7 +35,7 @@ menuToggle.addEventListener('click',()=>{document.querySelector('#main-content')
 document.querySelector('#menu-close').addEventListener('click',()=>closeNavigation(true));menuBackdrop.addEventListener('click',()=>closeNavigation(true));
 mobileBreakpoint.addEventListener('change',()=>closeNavigation());closeNavigation();
 sideMenu.addEventListener('keydown',e=>{if(!sideMenu.classList.contains('open'))return;if(e.key==='Escape'){e.preventDefault();closeNavigation(true)}if(e.key==='Tab'){const controls=[...sideMenu.querySelectorAll('button:not([hidden])')].filter(x=>x.getClientRects().length);const first=controls[0],last=controls.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
-function updatePageChrome(name){const heading=document.querySelector('#view-'+name+' h1');document.querySelector('#current-page-title').textContent=heading?.textContent||'بديل';const wasOpen=sideMenu.classList.contains('open');closeNavigation();if(wasOpen)document.querySelector('#main-content').focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'})}
+function updatePageChrome(name, changed){const heading=document.querySelector('#view-'+name+' h1');document.querySelector('#current-page-title').textContent=heading?.textContent||'بديل';const wasOpen=sideMenu.classList.contains('open');closeNavigation();if(wasOpen)document.querySelector('#main-content').focus({preventScroll:true});if(changed)window.scrollTo({top:0,behavior:'instant'})}
 function updateSchoolIdentity(){for(const id of ['header-school-name','sidebar-school-name'])document.getElementById(id).textContent=schoolSettings.school_name||'مساحة المدرسة'}
 function syncScheduleDays(){const day=document.querySelector('#schedule-day').value;document.querySelectorAll('[data-schedule-day]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scheduleDay===day)))}
 document.querySelectorAll('[data-schedule-day]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('#schedule-day').value=b.dataset.scheduleDay;document.querySelector('#schedule-day').dispatchEvent(new Event('change'));syncScheduleDays()}));

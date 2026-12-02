@@ -8,6 +8,7 @@ import postgres from "postgres";
 const configFile = ".dev.vars";
 const localPrefix = "postgresql://badil_local:";
 const localSuffix = "@127.0.0.1:55432/badil_local";
+const createTestAccount = process.argv.includes("--test-account");
 
 async function setup() {
   if (!existsSync(configFile)) {
@@ -40,14 +41,16 @@ async function setup() {
     const credentials = await sql.begin(async db => {
       await db`select pg_advisory_xact_lock(82413, 1)`;
       const [existing] = await db`select id from public.admin_accounts limit 1`;
-      if (existing) return null;
-      const username = "admin";
+      if (existing && !createTestAccount) return null;
+      const username = createTestAccount ? `test_${randomBytes(5).toString("hex")}` : "admin";
+      const email = `${username}@badil.invalid`;
+      const schoolName = createTestAccount ? "مدرسة اختبار بديل" : "مدرسة بديل التجريبية";
       const password = `Badil-${randomBytes(16).toString("hex")}`;
       const hash = await argon2id({ password, salt: randomBytes(16), parallelism: 1, iterations: 2,
         memorySize: 19456, hashLength: 32, outputType: "encoded" });
-      const [school] = await db`insert into public.schools(name) values ('مدرسة بديل التجريبية') returning id,name`;
+      const [school] = await db`insert into public.schools(name) values (${schoolName}) returning id,name`;
       const [account] = await db`insert into public.admin_accounts(school_id,username,email,password_hash,password_salt,session_version)
-        values (${school.id},${username},'admin@badil.invalid',${hash},'',0) returning id`;
+        values (${school.id},${username},${email},${hash},'',0) returning id`;
       await db`insert into public.school_settings(school_id,school_name) values (${school.id},${school.name})`;
       await db`insert into public.license_keys(assigned_user_id,key_hash,status,activated_at)
         values (${account.id},${randomBytes(32).toString("hex")},'ACTIVATED',now())`;
